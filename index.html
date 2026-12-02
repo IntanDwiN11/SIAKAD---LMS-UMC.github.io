@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIAKAD LMS - Sistem Pembelajaran Dosen & Mahasiswa</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- HALAMAN LOGIN / PILIH PERAN -->
+  <section id="login-screen" class="login-wrapper">
+    <div class="login-card">
+      <div class="brand-badge">SIAKAD LMS</div>
+      <h1>Sistem Informasi Pembelajaran</h1>
+      <p class="subtitle">Portal perkuliahan terpadu untuk Dosen dan Mahasiswa berbasis browser.</p>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="role-select">Masuk Sebagai</label>
+          <select id="role-select" required>
+            <option value="mahasiswa">Mahasiswa</option>
+            <option value="dosen">Dosen</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="username-input">Email / Username</label>
+          <input type="text" id="username-input" value="budi.220101045@kampus.ac.id" required />
+        </div>
+
+        <div class="form-group">
+          <label for="password-input">Kata Sandi</label>
+          <input type="password" id="password-input" value="12345678" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Masuk ke Portal</button>
+      </form>
+
+      <div class="quick-demo">
+        <span>Akses Cepat Demo:</span>
+        <div class="demo-buttons">
+          <button type="button" class="btn btn-outline" onclick="quickLogin('mahasiswa')">Login Mahasiswa</button>
+          <button type="button" class="btn btn-outline" onclick="quickLogin('dosen')">Login Dosen</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- APLIKASI UTAMA (DASHBOARD LMS) -->
+  <div id="app-screen" class="app-layout hidden">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-box">LMS</div>
+        <div>
+          <h2>SIAKAD</h2>
+          <span id="role-badge" class="badge badge-blue">Mahasiswa</span>
+        </div>
+      </div>
+
+      <nav id="sidebar-nav" class="sidebar-nav"></nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="btn btn-secondary btn-block" onclick="switchRole()">
+          Ganti Peran
+        </button>
+        <button type="button" class="btn btn-danger-outline btn-block" onclick="logout()">
+          Keluar
+        </button>
+      </div>
+    </aside>
+
+    <!-- KONTEN UTAMA -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="menu-toggle" onclick="toggleSidebar()">☰</button>
+          <h3 id="page-title">Dashboard</h3>
+        </div>
+        <div class="topbar-right">
+          <div class="user-chip">
+            <div class="avatar" id="user-avatar">BS</div>
+            <div>
+              <div class="user-name" id="topbar-name">Budi Santoso</div>
+              <div class="user-meta" id="topbar-meta">220101045 • Teknik Informatika</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-content"></main>
+    </div>
+  </div>
+
+  <!-- MODAL UNIVERSAL -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-title">Judul Modal</h3>
+        <button type="button" class="close-btn" onclick="closeModal()">&times;</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
