@@ -3,7 +3,7 @@ const STATE_ROW_ID = 'main_state';
 
 // GANTI DUA NILAI DI BAWAH INI DENGAN MILIK PROYEK SUPABASE ANDA
 const SUPABASE_URL = 'https://hexfbdahexygfwkbotgz.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_zzgcpgnt0lN43nZElxnhkg_tuXcSQ1j';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhleGZiZGFoZXh5Z2Z3a2JvdGd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMTc4NjQsImV4cCI6MjExMTc5Mzg2NH0.MephjxGIjMdl4Pddi5R3iTjsXKiMpCzaHAaJ29gJtm4';
 
 const defaultData = {
   currentRole: null,
@@ -148,26 +148,26 @@ function sanitizePayloadForCloud(data) {
 }
 
 async function syncFromCloud() {
-  if (!isSupabaseConfigured()) return;
   try {
-    const endpoint = `${SUPABASE_URL}/rest/v1/lms_state?id=eq.${STATE_ROW_ID}&select=payload`;
-    const res = await fetch(endpoint, {
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/lms_state?id=eq.${encodeURIComponent(STATE_ROW_ID)}&select=payload`,
+      {
+        method: 'GET',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          Accept: 'application/json',
+        },
       }
-    });
-    if (!res.ok) return;
-    const rows = await res.json();
-    if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
-      appData = { ...structuredClone(defaultData), ...rows[0].payload };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-      if (appData.currentRole) {
-        renderApp();
-      }
-    } else {
-      await syncToCloud(appData);
-    }
+    );
+
+   if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`HTTP ${response.status}: ${errText}`);
+}
+
+    const rows = await response.json();
+    // lanjutkan pemrosesan rows sesuai kode Anda
   } catch (err) {
     console.warn('Gagal memuat data dari Supabase, memakai data lokal:', err);
   }
