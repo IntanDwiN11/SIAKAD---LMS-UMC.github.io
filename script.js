@@ -1,12 +1,16 @@
 const STORAGE_KEY = 'siakad_lms_data_v1';
+const STATE_ROW_ID = 'main_state';
 
-// DATA AWAL DEFAULT
+// GANTI DUA NILAI DI BAWAH INI DENGAN MILIK PROYEK SUPABASE ANDA
+const SUPABASE_URL = 'https://hexfbdahexygfwkbotgz.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_zzgcpgnt0lN43nZElxnhkg_tuXcSQ1j';
+
 const defaultData = {
   currentRole: null,
   currentTab: 'dashboard',
   studentProfile: {
-    nama: 'Budi Santoso',
-    nim: '220101045',
+    nama: 'Intan Dwi Noviani',
+    nim: '240511111',
     prodi: 'Teknik Informatika'
   },
   lecturerProfile: {
@@ -123,6 +127,77 @@ const defaultData = {
 
 let appData = loadData();
 
+function isSupabaseConfigured() {
+  return (
+    SUPABASE_URL &&
+    SUPABASE_ANON_KEY &&
+    !SUPABASE_URL.includes('YOUR-PROJECT-ID') &&
+    !SUPABASE_ANON_KEY.includes('YOUR-SUPABASE-ANON-KEY')
+  );
+}
+
+function sanitizePayloadForCloud(data) {
+  const copy = structuredClone(data);
+  // Hindari payload JSON raksasa jika dokumen yang diunggah sangat besar
+  copy.assignments.forEach(item => {
+    if (item.fileDataUrl && item.fileDataUrl.length > 1500000) {
+      item.fileDataUrl = '';
+    }
+  });
+  return copy;
+}
+
+async function syncFromCloud() {
+  if (!isSupabaseConfigured()) return;
+  try {
+    const endpoint = `${SUPABASE_URL}/rest/v1/lms_state?id=eq.${STATE_ROW_ID}&select=payload`;
+    const res = await fetch(endpoint, {
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+      }
+    });
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
+      appData = { ...structuredClone(defaultData), ...rows[0].payload };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      if (appData.currentRole) {
+        renderApp();
+      }
+    } else {
+      await syncToCloud(appData);
+    }
+  } catch (err) {
+    console.warn('Gagal memuat data dari Supabase, memakai data lokal:', err);
+  }
+}
+
+async function syncToCloud(data) {
+  if (!isSupabaseConfigured()) return;
+  try {
+    const endpoint = `${SUPABASE_URL}/rest/v1/lms_state?on_conflict=id`;
+    await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        Prefer: 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify([
+        {
+          id: STATE_ROW_ID,
+          payload: sanitizePayloadForCloud(data),
+          updated_at: new Date().toISOString()
+        }
+      ])
+    });
+  } catch (err) {
+    console.warn('Gagal menyimpan perubahan ke Supabase:', err);
+  }
+}
+
 function loadData() {
   const saved = localStorage.getItem(STORAGE_KEY);
   return saved ? JSON.parse(saved) : structuredClone(defaultData);
@@ -132,17 +207,15 @@ function saveData() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
   } catch (err) {
-    // Jika ukuran file melebihi kuota localStorage, simpan tanpa fileDataUrl besar
     const fallback = structuredClone(appData);
     fallback.assignments.forEach(a => {
       a.fileDataUrl = '';
     });
     localStorage.setItem(STORAGE_KEY, JSON.stringify(fallback));
-    alert('Ukuran dokumen cukup besar sehingga hanya metadata dokumen yang disimpan di penyimpanan lokal.');
   }
+  syncToCloud(appData);
 }
 
-// MENU BERDASARKAN PERAN
 const menus = {
   mahasiswa: [
     { id: 'dashboard', label: 'Dashboard' },
@@ -163,7 +236,6 @@ const menus = {
   ]
 };
 
-// INISIALISASI LOGIN
 document.getElementById('role-select').addEventListener('change', (e) => {
   const userField = document.getElementById('username-input');
   userField.value = e.target.value === 'mahasiswa'
@@ -209,7 +281,6 @@ function setTab(tabId) {
   renderApp();
 }
 
-// RENDER SHELL APLIKASI
 function renderApp() {
   if (!appData.currentRole) return;
 
@@ -261,7 +332,6 @@ function renderTabContent() {
   else if (tab === 'profil' && role === 'mahasiswa') renderProfilMahasiswa(container);
 }
 
-// ================= TAB 1: DASHBOARD =================
 function renderDashboard(container, role) {
   const totalSKS = appData.courses.reduce((sum, c) => sum + Number(c.sks), 0);
   const pendingTugas = appData.assignments.filter(t => t.status === 'Belum Dikumpulkan').length;
@@ -372,7 +442,6 @@ function renderDashboard(container, role) {
   }
 }
 
-// MODAL EDIT PROFIL DOSEN
 function openEditLecturerModal() {
   const d = appData.lecturerProfile;
   openModal('Edit Profil & Nama Dosen', `
@@ -414,7 +483,6 @@ function handleUpdateLecturerProfile(e) {
   renderApp();
 }
 
-// ================= TAB 2: MATA KULIAH =================
 function renderMataKuliah(container, role) {
   container.innerHTML = `
     <div class="section-header">
@@ -560,7 +628,6 @@ function deleteCourse(courseId) {
   renderTabContent();
 }
 
-// ================= TAB 3: MATERI KULIAH =================
 function renderMateri(container, role) {
   container.innerHTML = `
     <div class="section-header">
@@ -667,7 +734,6 @@ function handleAddMaterial(e) {
   renderTabContent();
 }
 
-// ================= TAB 4: TUGAS & PENILAIAN (DOKUMEN) =================
 function renderTugas(container, role) {
   container.innerHTML = `
     <div class="section-header">
@@ -850,7 +916,7 @@ function handleSubmitAssignment(e, id) {
       reader.readAsDataURL(file);
     } else {
       finalizeSave(file.name, sizeLabel, file.type, '');
-      alert('Dokumen tercatat. Karena ukuran melebihi 2 MB, dokumen disimpan sebagai catatan berkas di browser.');
+      alert('Dokumen tercatat. Karena ukuran melebihi 2 MB, dokumen disimpan sebagai catatan berkas.');
     }
   } else {
     finalizeSave(tgs.fileName, tgs.fileSize, tgs.fileType, tgs.fileDataUrl);
@@ -885,7 +951,6 @@ function handleGradeAssignment(e, id) {
   renderTabContent();
 }
 
-// ================= TAB 5: NILAI =================
 function renderNilai(container, role) {
   const ipk = calculateIPK();
   container.innerHTML = `
@@ -977,7 +1042,6 @@ function handleSaveGrade(e, courseId) {
   renderTabContent();
 }
 
-// ================= TAB 6: JADWAL KULIAH =================
 function renderJadwal(container, role) {
   container.innerHTML = `
     <div class="section-header">
@@ -1062,7 +1126,6 @@ function handleAddSchedule(e) {
   renderTabContent();
 }
 
-// ================= TAB 7: PROFIL MAHASISWA =================
 function renderProfilMahasiswa(container) {
   const p = appData.studentProfile;
   container.innerHTML = `
@@ -1104,7 +1167,6 @@ function handleUpdateStudentProfile(e) {
   alert('Profil mahasiswa berhasil diperbarui!');
 }
 
-// ================= HELPER & MODAL =================
 function getCourseName(courseId) {
   const mk = appData.courses.find(c => c.id === courseId);
   return mk ? `${mk.kode} - ${mk.nama}` : 'Mata Kuliah';
@@ -1148,7 +1210,7 @@ function closeModal() {
   document.getElementById('modal-backdrop').classList.add('hidden');
 }
 
-// Jalankan otomatis jika sesi sebelumnya masih aktif
 if (appData.currentRole) {
   renderApp();
 }
+syncFromCloud();
