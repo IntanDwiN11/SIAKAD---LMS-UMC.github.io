@@ -14,9 +14,9 @@ const defaultData = {
     prodi: 'Teknik Informatika'
   },
   lecturerProfile: {
-    nama: 'Dr. Siti Aminah, M.Kom.',
-    nidn: '0412088502',
-    fakultas: 'Fakultas Ilmu Komputer'
+    nama: 'Dian Novianti.',
+    nidn: '041117105',
+    fakultas: 'Fakultas Teknik Komputer'
   },
   courses: [
     {
@@ -148,6 +148,7 @@ function sanitizePayloadForCloud(data) {
 }
 
 async function syncFromCloud() {
+  if (!isSupabaseConfigured()) return;
   try {
     const response = await fetch(
       `${SUPABASE_URL}/rest/v1/lms_state?id=eq.${encodeURIComponent(STATE_ROW_ID)}&select=payload`,
@@ -161,13 +162,19 @@ async function syncFromCloud() {
       }
     );
 
-   if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`HTTP ${response.status}: ${errText}`);
-}
+    if (!response.ok) {
+      const errText = await response.text();
+      throw new Error(`HTTP ${response.status}: ${errText}`);
+    }
 
     const rows = await response.json();
-    // lanjutkan pemrosesan rows sesuai kode Anda
+    if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
+      appData = { ...structuredClone(defaultData), ...rows[0].payload };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      if (appData.currentRole) {
+        renderApp();
+      }
+    }
   } catch (err) {
     console.warn('Gagal memuat data dari Supabase, memakai data lokal:', err);
   }
